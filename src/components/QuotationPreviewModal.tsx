@@ -1,4 +1,4 @@
-import { MessageCircle, Printer, Send } from 'lucide-react';
+import { MessageCircle, Pencil, Printer, Send } from 'lucide-react';
 import type { Quotation } from '@/types';
 import { Modal } from '@/components/Modal';
 import { formatCurrency, formatCurrencyDetailed, getSubtotal } from '@/utils/calculations';
@@ -11,9 +11,10 @@ import { useToast } from '@/context/ToastContext';
 interface QuotationPreviewModalProps {
   quotation: Quotation | null;
   onClose: () => void;
+  onEdit?: (quotation: Quotation) => void;
 }
 
-export function QuotationPreviewModal({ quotation, onClose }: QuotationPreviewModalProps) {
+export function QuotationPreviewModal({ quotation, onClose, onEdit }: QuotationPreviewModalProps) {
   const { db } = useWorkspace();
   const { settings, defaultPaymentAccount } = useSettings();
   const { showToast } = useToast();
@@ -217,6 +218,9 @@ Thank you!`;
         <button onClick={() => downloadPdfFromElement('printable-quotation-content', quotation.quoteNumber.replace(/\//g, '-'))} className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
           <Printer className="h-4 w-4" /> Download PDF
         </button>
+        {onEdit && <button onClick={() => onEdit(quotation)} className="flex items-center gap-2 rounded-lg border border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20">
+          <Pencil className="h-4 w-4" /> Edit Quotation
+        </button>}
         <button onClick={onClose} className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Close</button>
       </div>
     </Modal>

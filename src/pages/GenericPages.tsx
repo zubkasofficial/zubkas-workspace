@@ -25,6 +25,7 @@ export function GenericPage({ page }: GenericPageProps) {
   const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
   const [deleteQuotationTarget, setDeleteQuotationTarget] = useState<Quotation | null>(null);
   const [previewQuotation, setPreviewQuotation] = useState<Quotation | null>(null);
+  const [editingQuotation, setEditingQuotation] = useState<Quotation | null>(null);
   const [deletePaymentTarget, setDeletePaymentTarget] = useState<Payment | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [deleteClientTarget, setDeleteClientTarget] = useState<Client | null>(null);
@@ -72,7 +73,7 @@ export function GenericPage({ page }: GenericPageProps) {
         </div>
         {(isClients || isQuotations) && (
           <button
-            onClick={() => isClients ? (setEditingClient(null), setClientModalOpen(true)) : setQuotationModalOpen(true)}
+            onClick={() => isClients ? (setEditingClient(null), setClientModalOpen(true)) : (setEditingQuotation(null), setQuotationModalOpen(true))}
             className="flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition-colors hover:bg-brand-700"
           >
             <Plus className="h-4 w-4" /> {isClients ? 'Add Client' : 'New Quotation'}
@@ -88,14 +89,14 @@ export function GenericPage({ page }: GenericPageProps) {
         </div>
         <div className="overflow-x-auto">
           {page === 'clients' && <Clients query={search} onEdit={(client) => { setEditingClient(client); setClientModalOpen(true); }} onDelete={setDeleteClientTarget} />}
-          {page === 'quotations' && <Quotations onDelete={setDeleteQuotationTarget} onView={setPreviewQuotation} />}
+          {page === 'quotations' && <Quotations onDelete={setDeleteQuotationTarget} onView={setPreviewQuotation} onEdit={(q) => { setEditingQuotation(q); setQuotationModalOpen(true); }} />}
           {page === 'payments' && <Payments onViewReceipt={setReceiptPayment} onDelete={setDeletePaymentTarget} />}
           {page === 'subscriptions' && <Subscriptions />}
         </div>
       </div>
       <ClientModal open={clientModalOpen} editingClient={editingClient} onClose={() => { setClientModalOpen(false); setEditingClient(null); }} />
-      <QuotationModal open={quotationModalOpen} onClose={() => setQuotationModalOpen(false)} />
-      <QuotationPreviewModal quotation={previewQuotation} onClose={() => setPreviewQuotation(null)} />
+      <QuotationModal open={quotationModalOpen} editingQuotation={editingQuotation} onClose={() => { setQuotationModalOpen(false); setEditingQuotation(null); }} />
+      <QuotationPreviewModal quotation={previewQuotation} onClose={() => setPreviewQuotation(null)} onEdit={(q) => { setPreviewQuotation(null); setEditingQuotation(q); setQuotationModalOpen(true); }} />
       <PaymentReceiptModal payment={receiptPayment} onClose={() => setReceiptPayment(null)} />
       <ConfirmDialog
         open={Boolean(deleteQuotationTarget)}
@@ -168,7 +169,7 @@ function Clients({ query, onEdit, onDelete }: { query: string; onEdit: (client: 
   );
 }
 
-function Quotations({ onDelete, onView }: { onDelete: (q: Quotation) => void; onView: (q: Quotation) => void }) {
+function Quotations({ onDelete, onView, onEdit }: { onDelete: (q: Quotation) => void; onView: (q: Quotation) => void; onEdit: (q: Quotation) => void }) {
   const { db, convertQuotationToInvoice } = useWorkspace();
   const { showToast } = useToast();
   return (
@@ -208,6 +209,13 @@ function Quotations({ onDelete, onView }: { onDelete: (q: Quotation) => void; on
               className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <Eye className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => onEdit(item)}
+              title="Edit Quotation"
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-800 dark:hover:text-brand-400"
+            >
+              <Pencil className="h-4 w-4" />
             </button>
             <button
               onClick={() => onDelete(item)}

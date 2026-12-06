@@ -11,6 +11,7 @@ import { useSubscriptionCategories } from '@/hooks/useSubscriptionCategories';
 interface QuotationModalProps {
   open: boolean;
   onClose: () => void;
+  editingQuotation?: Quotation | null;
 }
 
 type QuotationType = 'service' | 'subscription';
@@ -20,8 +21,8 @@ type PricingMode = 'itemized' | 'package';
 const sectionCard = 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50';
 const smallInput = 'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white';
 
-export function QuotationModal({ open, onClose }: QuotationModalProps) {
-  const { db, addQuotation } = useWorkspace();
+export function QuotationModal({ open, onClose, editingQuotation }: QuotationModalProps) {
+  const { db, addQuotation, updateQuotation } = useWorkspace();
   const { showToast } = useToast();
   const { settings } = useSettings();
   const { categories: subCategories } = useSubscriptionCategories();
@@ -55,31 +56,56 @@ export function QuotationModal({ open, onClose }: QuotationModalProps) {
   const [packageAmount, setPackageAmount] = useState('0');
 
   useEffect(() => {
-    if (open) {
-      setClientId(db.clients[0]?.id ?? '');
-      setQuoteNumber(generateQuotationNumber(db.quotations.length));
+    if (!open) return;
+    if (editingQuotation) {
+      const q = editingQuotation;
+      setClientId(q.clientId);
+      setQuoteNumber(q.quoteNumber);
       setEditingQuoteNumber(false);
-      setDate(todayISO());
-      setValidUntil(todayISO());
-      setNotes('');
-      setItems([newQuoteItem()]);
-      setQuotType('service');
-      setSubCategory(subCategories[0] ?? '');
-      setSubStartDate(todayISO());
-      setSubEndDate('');
-      setApplyTax(taxSettings.enabled);
-      setDiscountValue('0');
-      setDiscountUnit('flat');
+      setDate(q.date);
+      setValidUntil(q.validUntil);
+      setNotes(q.notes ?? '');
+      setItems(q.items.length > 0 ? q.items.map((item) => ({ ...item })) : [newQuoteItem()]);
+      setQuotType(q.quotationType ?? 'service');
+      setSubCategory(q.subscriptionCategory ?? subCategories[0] ?? '');
+      setSubStartDate(q.subscriptionStartDate ?? todayISO());
+      setSubEndDate(q.subscriptionEndDate ?? '');
+      setApplyTax(q.taxEnabled !== false && q.taxType !== 'none');
+      setDiscountValue(String(q.discountValue ?? 0));
+      setDiscountUnit(q.discountUnit ?? 'flat');
       setPaymentAccountId(paymentAccounts.find((a) => a.isDefault)?.id ?? paymentAccounts[0]?.id ?? '');
-      setShowBankDetails(true);
-      setShowUpiDetails(true);
-      setTerms([...settings.terms]);
+      setShowBankDetails(q.showBankDetails !== false);
+      setShowUpiDetails(q.showUpiDetails !== false);
+      setTerms(q.terms ? [...q.terms] : [...settings.terms]);
       setNewTerm('');
       setShowPreview(true);
-      setPricingMode('itemized');
-      setPackageAmount('0');
+      setPricingMode(q.pricingMode ?? 'itemized');
+      setPackageAmount(String(q.packageAmount ?? 0));
+      return;
     }
-  }, [open, db.clients, db.quotations.length, taxSettings.enabled, paymentAccounts, settings.terms, subCategories]);
+    setClientId(db.clients[0]?.id ?? '');
+    setQuoteNumber(generateQuotationNumber(db.quotations.length));
+    setEditingQuoteNumber(false);
+    setDate(todayISO());
+    setValidUntil(todayISO());
+    setNotes('');
+    setItems([newQuoteItem()]);
+    setQuotType('service');
+    setSubCategory(subCategories[0] ?? '');
+    setSubStartDate(todayISO());
+    setSubEndDate('');
+    setApplyTax(taxSettings.enabled);
+    setDiscountValue('0');
+    setDiscountUnit('flat');
+    setPaymentAccountId(paymentAccounts.find((a) => a.isDefault)?.id ?? paymentAccounts[0]?.id ?? '');
+    setShowBankDetails(true);
+    setShowUpiDetails(true);
+    setTerms([...settings.terms]);
+    setNewTerm('');
+    setShowPreview(true);
+    setPricingMode('itemized');
+    setPackageAmount('0');
+  }, [open, editingQuotation, db.clients, db.quotations.length, taxSettings.enabled, paymentAccounts, settings.terms, subCategories]);
 
   const updateItem = (id: string, field: keyof QuoteItem, value: string) =>
     setItems((prev) => prev.map((item) => item.id === id ? { ...item, [field]: field === 'quantity' || field === 'rate' ? Number(value) : value } : item));
@@ -132,15 +158,15 @@ export function QuotationModal({ open, onClose }: QuotationModalProps) {
       return;
     }
     const quotation: Quotation = {
-      id: generateId('quo'),
+      id: editingQuotation ? editingQuotation.id : generateId('quo'),
       quoteNumber,
       clientId,
       date,
       validUntil,
       items,
       notes,
-      status: 'Sent',
-      createdAt: date,
+      status: editingQuotation ? editingQuotation.status : 'Sent',
+      createdAt: editingQuotation ? editingQuotation.createdAt : date,
       quotationType: quotType,
       subscriptionCategory: quotType === 'subscription' ? subCategory : undefined,
       subscriptionStartDate: quotType === 'subscription' ? subStartDate : undefined,
@@ -157,12 +183,16 @@ export function QuotationModal({ open, onClose }: QuotationModalProps) {
       pricingMode,
       packageAmount: pricingMode === 'package' ? packageTotal : 0,
     };
-    addQuotation(quotation);
+    if (editingQuotation) {
+      updateQuotation(quotation);
+    } else {
+      addQuotation(quotation);
+    }
     if (quotType === 'subscription') {
       window.dispatchEvent(new Event('subscriptions_updated'));
     }
     onClose();
-    showToast('Quotation saved successfully');
+    showToast(editingQuotation ? 'Quotation updated successfully' : 'Quotation saved successfully');
   };
 
   if (!open) return null;
@@ -178,7 +208,7 @@ export function QuotationModal({ open, onClose }: QuotationModalProps) {
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">Quotation Builder</h2>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">{editingQuotation ? `Edit Quotation · ${quoteNumber}` : 'Quotation Builder'}</h2>
               {editingQuoteNumber ? (
                 <div className="flex items-center gap-1">
                   <input
@@ -216,8 +246,8 @@ export function QuotationModal({ open, onClose }: QuotationModalProps) {
               className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white shadow-lg shadow-brand-600/20 transition-colors hover:bg-brand-700 sm:text-sm"
             >
               <Save className="h-4 w-4" />
-              <span className="hidden sm:inline">Save Quotation</span>
-              <span className="sm:hidden">Save</span>
+              <span className="hidden sm:inline">{editingQuotation ? 'Update Quotation' : 'Save Quotation'}</span>
+              <span className="sm:hidden">{editingQuotation ? 'Update' : 'Save'}</span>
             </button>
             <button
               type="button"

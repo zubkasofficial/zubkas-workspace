@@ -46,6 +46,7 @@ interface WorkspaceContextValue {
   updateClient: (client: Client) => void;
   deleteClient: (clientId: string) => void;
   addQuotation: (quotation: Quotation) => void;
+  updateQuotation: (quotation: Quotation) => void;
   convertQuotationToInvoice: (quotationId: string) => void;
   addSubscription: (subscription: Subscription) => void;
   updateSubscription: (subscriptionId: string, updates: Partial<Omit<Subscription, 'id'>>) => void;
@@ -458,6 +459,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     upsertRow('quotations', quotationToRow(quotation));
   };
 
+  // Upsert keyed on the primary key, so an existing quotation row is updated in place.
+  const updateQuotation = (quotation: Quotation) => {
+    setDb((prev) => ({ ...prev, quotations: prev.quotations.map((q) => q.id === quotation.id ? quotation : q) }));
+    upsertRow('quotations', quotationToRow(quotation));
+  };
+
   const convertQuotationToInvoice = (quotationId: string) => {
     setDb((prev) => {
       const quotation = prev.quotations.find((q) => q.id === quotationId);
@@ -867,7 +874,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <WorkspaceContext.Provider value={{ db, setDb, resetDb, addInvoice, updateInvoice, updateInvoiceStatus, logPayment, addAccountingEntry, addProject, updateProject, updateProjectStatus, deleteProject, addClient, updateClient, deleteClient, addQuotation, convertQuotationToInvoice, addSubscription, updateSubscription, updateSubscriptionStatus, deleteSubscription, renewSubscription, generateInvoiceFromSubscription, syncSubscriptionsFromQuotations, deleteInvoice, deleteQuotation, deletePayment, deleteAccountingEntry }}>
+    <WorkspaceContext.Provider value={{ db, setDb, resetDb, addInvoice, updateInvoice, updateInvoiceStatus, logPayment, addAccountingEntry, addProject, updateProject, updateProjectStatus, deleteProject, addClient, updateClient, deleteClient, addQuotation, updateQuotation, convertQuotationToInvoice, addSubscription, updateSubscription, updateSubscriptionStatus, deleteSubscription, renewSubscription, generateInvoiceFromSubscription, syncSubscriptionsFromQuotations, deleteInvoice, deleteQuotation, deletePayment, deleteAccountingEntry }}>
       {children}
     </WorkspaceContext.Provider>
   );
