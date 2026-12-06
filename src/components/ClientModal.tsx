@@ -46,7 +46,7 @@ export function ClientModal({ open, onClose, editingClient }: ClientModalProps) 
         setName(storedName);
         setCompany('');
       }
-      setEmail(editingClient.email);
+      setEmail(editingClient.email ?? '');
       setPhone(editingClient.phone);
       setAddress(editingClient.address);
       setGstin(editingClient.taxNumber ?? editingClient.gstin ?? '');
@@ -58,17 +58,23 @@ export function ClientModal({ open, onClose, editingClient }: ClientModalProps) 
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name || !email || !phone) {
-      showToast('Name, email and phone are required', 'error');
+    if (!name.trim() || !phone.trim()) {
+      showToast('Client name and phone are required', 'error');
       return;
     }
-    const displayName = company ? `${company} - ${name}` : name;
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      showToast('Please enter a valid email address', 'error');
+      return;
+    }
+    const savedEmail = trimmedEmail || '';
+    const displayName = company.trim() ? `${company.trim()} - ${name.trim()}` : name.trim();
     if (editingClient) {
       updateClient({
         ...editingClient,
         name: displayName,
-        email,
-        phone,
+        email: savedEmail,
+        phone: phone.trim(),
         address,
         gstin,
         taxNumber: gstin,
@@ -76,7 +82,7 @@ export function ClientModal({ open, onClose, editingClient }: ClientModalProps) 
       showToast('Client updated successfully');
     } else {
       const client: Client = {
-        ...newClient(displayName, email, phone, address, gstin),
+        ...newClient(displayName, savedEmail, phone.trim(), address, gstin),
         id: generateId('cli'),
         createdAt: todayISO(),
         taxNumber: gstin,
@@ -97,14 +103,14 @@ export function ClientModal({ open, onClose, editingClient }: ClientModalProps) 
             <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Contact person name" className={inputClass} />
           </div>
           <div>
-            <label className={labelClass}>Company Name *</label>
-            <input required value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company / Business name" className={inputClass} />
+            <label className={labelClass}>Company Name (Optional)</label>
+            <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company / Business name" className={inputClass} />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>Email *</label>
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="accounts@company.in" className={inputClass} />
+            <label className={labelClass}>Email (Optional)</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="accounts@company.in" className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Phone *</label>

@@ -90,7 +90,7 @@ export function Invoices() {
                     <td className="px-6 py-4 text-sm font-semibold text-brand-600 dark:text-brand-400">{invoice.invoiceNumber}</td>
                     <td className="px-6 py-4">
                       <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{client?.name ?? 'Unknown client'}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">{client?.gstin}</p>
+                      {client?.gstin ? <p className="mt-0.5 text-xs text-slate-400">{client.gstin}</p> : null}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">{new Date(invoice.date).toLocaleDateString('en-IN')}</td>
                     <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">{new Date(invoice.dueDate).toLocaleDateString('en-IN')}</td>
