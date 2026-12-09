@@ -121,6 +121,7 @@ function rowToInvoice(r: Record<string, unknown>): Invoice {
     discountValue: r.discount_value, discountUnit: r.discount_unit,
     pricingMode: r.pricing_mode, packageAmount: Number(r.package_amount ?? 0),
     terms: r.terms,
+    showBankDetails: r.show_bank_details, showUpiDetails: r.show_upi_details,
   };
 }
 function invoiceToRow(inv: Invoice) {
@@ -134,6 +135,7 @@ function invoiceToRow(inv: Invoice) {
     discount_value: inv.discountValue, discount_unit: inv.discountUnit,
     pricing_mode: inv.pricingMode, package_amount: inv.packageAmount,
     terms: inv.terms || null,
+    show_bank_details: inv.showBankDetails, show_upi_details: inv.showUpiDetails,
   };
 }
 
@@ -509,6 +511,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         discountUnit: quotation.discountUnit,
         pricingMode: quotation.pricingMode,
         packageAmount: quotation.packageAmount,
+        showBankDetails: quotation.showBankDetails,
+        showUpiDetails: quotation.showUpiDetails,
       };
       const updatedQuote = { ...quotation, status: 'Accepted' as const };
 

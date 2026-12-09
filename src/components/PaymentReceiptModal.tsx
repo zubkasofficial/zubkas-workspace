@@ -23,6 +23,17 @@ export function PaymentReceiptModal({ payment, onClose }: PaymentReceiptModalPro
   const invoice = db.invoices.find((item) => item.id === payment.invoiceId);
   const client = db.clients.find((item) => item.id === payment.clientId);
 
+  let showBankDetails = invoice?.showBankDetails;
+  let showUpiDetails = invoice?.showUpiDetails;
+  if (invoice && (showBankDetails === undefined || showUpiDetails === undefined) && invoice.referenceId) {
+    const linkedQuote = db.quotations.find((q) => q.id === invoice.referenceId);
+    if (showBankDetails === undefined) showBankDetails = linkedQuote?.showBankDetails;
+    if (showUpiDetails === undefined) showUpiDetails = linkedQuote?.showUpiDetails;
+  }
+  const bankVisible = showBankDetails !== false;
+  const upiVisible = showUpiDetails !== false;
+  const taxEnabled = invoice ? invoice.taxEnabled !== false : true;
+
   const shareMessage = `Hello ${client?.name ?? 'Customer'},
 Payment received successfully!
 Receipt No: *${payment.paymentNumber}*
@@ -48,7 +59,7 @@ Thank you for your business with *Zubkas Technology Private Limited*!`;
           <div className="text-right">
             <p className="text-xl font-bold text-slate-900 dark:text-white">PAYMENT RECEIPT</p>
             <p className="text-sm text-slate-500">{payment.paymentNumber}</p>
-            <p className="text-xs text-slate-400">{profile.taxLabel || settings.tax.name || 'Tax'}: {profile.taxNumber || profile.gstin || '—'}</p>
+            {taxEnabled && <p className="text-xs text-slate-400">{profile.taxLabel || settings.tax.name || 'Tax'}: {profile.taxNumber || profile.gstin || '—'}</p>}
           </div>
         </div>
 
@@ -57,7 +68,7 @@ Thank you for your business with *Zubkas Technology Private Limited*!`;
             <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Received From</p>
             <p className="font-semibold text-slate-800 dark:text-slate-200">{client?.name ?? 'Unknown'}</p>
             <p className="text-slate-500">{client?.address}</p>
-            <p className="text-slate-500">{profile.taxLabel || settings.tax.name || 'Tax'}: {client?.taxNumber || client?.gstin || '—'}</p>
+            {taxEnabled && <p className="text-slate-500">{profile.taxLabel || settings.tax.name || 'Tax'}: {client?.taxNumber || client?.gstin || '—'}</p>}
           </div>
           <div className="text-right">
             <p><span className="text-slate-500">Receipt date: </span><span className="font-medium text-slate-800 dark:text-slate-200">{new Date(payment.date).toLocaleDateString('en-IN')}</span></p>
@@ -93,17 +104,22 @@ Thank you for your business with *Zubkas Technology Private Limited*!`;
           </div>
         </div>
 
-        <div className="rounded-lg bg-slate-50 p-4 text-sm dark:bg-slate-800">
-          <p className="font-semibold text-slate-700 dark:text-slate-200">Bank Details</p>
-          {defaultPaymentAccount ? (
-            <div className="mt-1 space-y-0.5 text-slate-500">
-              <p>{defaultPaymentAccount.bankName} · A/C {defaultPaymentAccount.accountNumber} · IFSC {defaultPaymentAccount.ifsc}</p>
-              {defaultPaymentAccount.upiId && <p>UPI: {defaultPaymentAccount.upiId}</p>}
+        {(() => {
+          if (!bankVisible && !upiVisible) return null;
+          return (
+            <div className="rounded-lg bg-slate-50 p-4 text-sm dark:bg-slate-800">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">Bank Details</p>
+              {defaultPaymentAccount ? (
+                <div className="mt-1 space-y-0.5 text-slate-500">
+                  {bankVisible && <p>{defaultPaymentAccount.bankName} · A/C {defaultPaymentAccount.accountNumber} · IFSC {defaultPaymentAccount.ifsc}</p>}
+                  {upiVisible && defaultPaymentAccount.upiId && <p>UPI: {defaultPaymentAccount.upiId}</p>}
+                </div>
+              ) : (
+                <p className="mt-1 text-slate-400">No bank account configured</p>
+              )}
             </div>
-          ) : (
-            <p className="mt-1 text-slate-400">No bank account configured</p>
-          )}
-        </div>
+          );
+        })()}
 
         <div className="mt-8 pt-4 pb-12 text-center" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Authorized Signatory: {profile.name}</p>

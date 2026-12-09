@@ -33,6 +33,8 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<InvoiceItem[]>([newInvoiceItem()]);
   const [applyTax, setApplyTax] = useState(taxSettings.enabled);
+  const [showBankDetails, setShowBankDetails] = useState(true);
+  const [showUpiDetails, setShowUpiDetails] = useState(true);
   const [discountValue, setDiscountValue] = useState('0');
   const [discountUnit, setDiscountUnit] = useState<DiscountUnit>('flat');
   const [paymentAccountId, setPaymentAccountId] = useState('');
@@ -49,6 +51,8 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
         setNotes(editInvoice.notes);
         setItems(editInvoice.items.length > 0 ? editInvoice.items : [newInvoiceItem()]);
         setApplyTax(editInvoice.taxEnabled !== false);
+        setShowBankDetails(editInvoice.showBankDetails !== false);
+        setShowUpiDetails(editInvoice.showUpiDetails !== false);
         setDiscountValue(String(editInvoice.discountValue ?? 0));
         setDiscountUnit(editInvoice.discountUnit ?? 'flat');
         setPaymentAccountId(paymentAccounts.find((a) => a.isDefault)?.id ?? paymentAccounts[0]?.id ?? '');
@@ -62,6 +66,8 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
         setNotes('');
         setItems([newInvoiceItem()]);
         setApplyTax(taxSettings.enabled);
+        setShowBankDetails(true);
+        setShowUpiDetails(true);
         setDiscountValue('0');
         setDiscountUnit('flat');
         setPaymentAccountId(paymentAccounts.find((a) => a.isDefault)?.id ?? paymentAccounts[0]?.id ?? '');
@@ -115,6 +121,8 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
         taxType: 'none',
         taxRate: applyTax ? taxSettings.rate : 0,
         taxLabel: taxSettings.name,
+        showBankDetails,
+        showUpiDetails,
         discountValue: Number(discountValue) || 0,
         discountUnit,
       };
@@ -139,6 +147,8 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
         taxRate: applyTax ? taxSettings.rate : 0,
         taxLabel: taxSettings.name,
         terms,
+        showBankDetails,
+        showUpiDetails,
       };
       addInvoice(invoice);
       onClose();
@@ -207,14 +217,14 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
             </div>
           </div>
 
-          {/* Tax Toggle */}
+          {/* Tax & Visibility Toggles */}
           <div className={sectionCard}>
             <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Apply {taxSettings.name || 'Tax'} ({taxSettings.rate || 18}%)
+                  Enable GST / Tax ({taxSettings.name || 'Tax'} {taxSettings.rate || 18}%)
                 </p>
-                <p className="text-xs text-slate-500">Enable or disable tax calculation for this document</p>
+                <p className="text-xs text-slate-500">Show tax columns and GST numbers on the invoice</p>
               </div>
               <button
                 type="button"
@@ -225,6 +235,26 @@ export function InvoiceModal({ open, onClose, editInvoice }: InvoiceModalProps) 
               >
                 <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${applyTax ? 'translate-x-5' : 'translate-x-0'}`} />
               </button>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                <div>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Show Bank Details</p>
+                  <p className="text-[11px] text-slate-400">Show bank info in PDF</p>
+                </div>
+                <button type="button" role="switch" aria-checked={showBankDetails} onClick={() => setShowBankDetails((prev) => !prev)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${showBankDetails ? 'bg-[#9f0f0f]' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                  <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${showBankDetails ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                <div>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Show UPI Details</p>
+                  <p className="text-[11px] text-slate-400">Show UPI &amp; QR info in PDF</p>
+                </div>
+                <button type="button" role="switch" aria-checked={showUpiDetails} onClick={() => setShowUpiDetails((prev) => !prev)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${showUpiDetails ? 'bg-[#9f0f0f]' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                  <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${showUpiDetails ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
             </div>
           </div>
 

@@ -87,6 +87,8 @@ export interface Invoice {
   pricingMode?: 'itemized' | 'package';
   packageAmount?: number;
   terms?: string[];
+  showBankDetails?: boolean;
+  showUpiDetails?: boolean;
 }
 
 export interface Payment {
